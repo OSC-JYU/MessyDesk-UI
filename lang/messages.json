@@ -5,7 +5,9 @@
 			"organisation": "Services are managed by Your organisation",
 			"request_button": "Send request",
 			"request_error": "Request failed!",
-			"request_success": "Request succeeded!"
+			"request_success": "Request succeeded!",
+			"purpose_label": "What are you doing and which tools do you need?",
+			"purpose_hint": "A few sentences help the administrators to decide on your access."
 		},
 	  "nav": {
 		"home": "Your homepage",
@@ -29,7 +31,9 @@
 			"organisation": "Palvelua hallinnoi JYU:n Avoimen Tiedon Keskus",
 			"request_button": "Lähetä pyyntö",
 			"request_error": "Pyyntö ei onnistunut!",
-			"request_success": "Pyyntö onnistui!"
+			"request_success": "Pyyntö onnistui!",
+			"purpose_label": "Mitä olet tekemässä ja mitä työkaluja tarvitset?",
+			"purpose_hint": "Muutama lause auttaa ylläpitäjiä päättämään käyttöoikeudestasi."
 		},
 	  "nav": {
 		"home": "Kotisivusi",
