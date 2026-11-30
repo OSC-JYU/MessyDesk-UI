@@ -284,8 +284,8 @@ web.getUsers = async function () {
   return result.data
 }
 
-web.addPermissionRequest = async function () {
-  var result = await axios.post(`/api/permissions/request`, {})
+web.addPermissionRequest = async function (purpose = '') {
+  var result = await axios.post(`/api/permissions/request`, { purpose })
   return result.data
 }
 

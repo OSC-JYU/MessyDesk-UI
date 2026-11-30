@@ -7,18 +7,22 @@ import organisationLogo from '@/assets/images/organisation.png'
 
 // Shown to someone signed in through SSO who has no MessyDesk account yet.
 // They can ask an admin for access.
+const PURPOSE_MAX = 2000
+
 const state = reactive({
   user: { mail: '', name: '' },
+  purpose: '',
   sending: false,
   sent: false,
   error: '',
 })
 
 async function sendRequest() {
+  if (!state.purpose.trim()) return
   state.sending = true
   state.error = ''
   try {
-    await addPermissionRequest()
+    await addPermissionRequest(state.purpose.trim())
     state.sent = true
   } catch {
     state.error = 'register.request_error'
@@ -68,8 +72,26 @@ onMounted(async () => {
         </v-alert>
         <template v-else>
           <ErrorAlert :error="state.error && $t(state.error)" title="" class="mb-4" />
+          <v-textarea
+            v-model="state.purpose"
+            :label="$t('register.purpose_label')"
+            :hint="$t('register.purpose_hint')"
+            :counter="PURPOSE_MAX"
+            :maxlength="PURPOSE_MAX"
+            rows="4"
+            auto-grow
+            persistent-hint
+            variant="outlined"
+            class="mb-4"
+          />
           <div class="login-card__actions">
-            <v-btn color="primary" variant="flat" :loading="state.sending" @click="sendRequest">
+            <v-btn
+              color="primary"
+              variant="flat"
+              :loading="state.sending"
+              :disabled="!state.purpose.trim()"
+              @click="sendRequest"
+            >
               {{ $t('register.request_button') }}
             </v-btn>
           </div>

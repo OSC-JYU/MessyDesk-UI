@@ -17,12 +17,14 @@ const emit = defineEmits(['accept', 'remove'])
     <thead>
       <tr>
         <th>Email</th>
+        <th>Purpose</th>
         <th class="text-end">Actions</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="request in requests" :key="request['@rid']">
         <td>{{ request.label || request.id }}</td>
+        <td class="requests-purpose">{{ request.purpose }}</td>
         <td class="text-end">
           <v-btn
             color="primary"
@@ -48,3 +50,11 @@ const emit = defineEmits(['accept', 'remove'])
     </tbody>
   </v-table>
 </template>
+
+<style scoped>
+.requests-purpose {
+  max-width: 32rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
