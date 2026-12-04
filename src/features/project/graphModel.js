@@ -18,6 +18,8 @@ const DATA_FIELDS = [
   'processed',
   'params',
   'params_summary',
+  'pipeline_run_id',
+  'pipeline_attempt_id',
   'types',
   '_file_removed',
 ]

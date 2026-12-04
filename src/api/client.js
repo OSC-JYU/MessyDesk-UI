@@ -361,6 +361,42 @@ web.getDemos = async function () {
   return result.data
 }
 
+web.getPipelines = async function () {
+  const result = await axios.get('/api/pipelines', {
+    validateStatus: (status) => status === 200 || status === 404,
+  })
+  return result.status === 404 ? null : result.data
+}
+
+web.previewPipeline = async function (process) {
+  return (await axios.post('/api/pipelines/preview', { process })).data
+}
+
+web.savePipeline = async function (payload, id) {
+  const result = id
+    ? await axios.put(`/api/pipelines/${encodeURIComponent(id)}`, payload)
+    : await axios.post('/api/pipelines', payload)
+  return result.data
+}
+
+web.startPipelineRun = async function (id, project, inputs) {
+  return (await axios.post(`/api/pipelines/${encodeURIComponent(id)}/runs`, { project, inputs }))
+    .data
+}
+
+web.getPipelineRuns = async function (project) {
+  const rid = encodeURIComponent(project.replace(/^#/, ''))
+  return (await axios.get(`/api/projects/${rid}/pipeline-runs`)).data
+}
+
+web.cancelPipelineRun = async function (id) {
+  return (await axios.post(`/api/pipeline-runs/${encodeURIComponent(id)}/cancel`)).data
+}
+
+web.resumePipelineRun = async function (id) {
+  return (await axios.post(`/api/pipeline-runs/${encodeURIComponent(id)}/resume`)).data
+}
+
 web.importDemo = async function (id) {
   var result = await axios.post(`/api/demos/${encodeURIComponent(id)}/import`, {})
   return result.data

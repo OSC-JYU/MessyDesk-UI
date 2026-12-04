@@ -125,6 +125,9 @@ export function useDeskGraph(workspace, { onThumbnailsChanged, onSetContentChang
         if (event.set) updateNode(event.set['@rid'], event.set)
         onSetContentChanged?.()
         break
+      case 'pipeline_run_updated':
+        if (event.project === workspace.state.deskRid) load()
+        break
     }
   }
 

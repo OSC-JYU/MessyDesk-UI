@@ -27,6 +27,12 @@ function run(action) {
         title="Add file"
         @click="run(workspace.uploadToDesk)"
       />
+      <v-list-item
+        v-if="workspace.state.pipelinesEnabled"
+        prepend-icon="mdi-source-branch"
+        title="Pipelines"
+        @click="run(() => workspace.openPipelines())"
+      />
       <v-list-group value="sources">
         <template #activator="{ props }">
           <v-list-item v-bind="props" prepend-icon="mdi-database-plus-outline" title="Add source" />

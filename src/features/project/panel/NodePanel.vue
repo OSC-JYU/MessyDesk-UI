@@ -16,6 +16,11 @@ const node = computed(() => workspace.state.selected)
 const detailsOpen = ref(false)
 
 const isProcess = computed(() => ['process', 'setprocess'].includes(node.value?.type))
+const isPipelineInput = computed(
+  () =>
+    node.value?.type === 'set' ||
+    (node.value?.data?._type === 'file' && !node.value.data._file_removed),
+)
 
 function saver(key) {
   return async (value) => {
@@ -57,6 +62,14 @@ const saveLabel = async (value) => {
         </template>
       </EditableText>
       <p v-if="node.data.count" class="node-panel__muted">{{ node.data.count }} files</p>
+      <p v-if="node.data.pipeline_run_id" class="node-panel__muted">
+        <span :title="node.data.pipeline_run_id"
+          >Run {{ node.data.pipeline_run_id.slice(0, 8) }}</span
+        >
+        <span v-if="node.data.pipeline_attempt_id" :title="node.data.pipeline_attempt_id">
+          · Attempt {{ node.data.pipeline_attempt_id.slice(0, 8) }}
+        </span>
+      </p>
       <EditableText
         :value="node.data.description"
         label="Description"
@@ -74,6 +87,16 @@ const saveLabel = async (value) => {
         @click="detailsOpen = true"
       >
         Show details
+      </v-btn>
+      <v-btn
+        v-if="workspace.state.pipelinesEnabled && (isProcess || isPipelineInput)"
+        size="small"
+        variant="tonal"
+        prepend-icon="mdi-source-branch"
+        class="mt-3"
+        @click="workspace.openPipelines(isProcess ? 'convert' : 'run', node)"
+      >
+        {{ isProcess ? 'Convert to pipeline' : 'Run pipeline' }}
       </v-btn>
       <ProcessInfo v-if="isProcess" :node="node" />
       <v-alert v-if="node.data.error" type="error" variant="tonal" density="compact" class="mt-3">

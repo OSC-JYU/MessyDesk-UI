@@ -14,8 +14,10 @@ export function createWorkspace(deskRid) {
     reloadToken: 0, // bump to reload the graph
     focusId: null, // node to fit into view after the next load
     fitRequest: null, // { id } to fit a node into view now
+    pipelinesEnabled: false,
     dialogs: {
       crunchers: { open: false, node: null, filter: '' },
+      pipelines: { open: false, mode: 'manage', node: null },
       deleteNode: { open: false, node: null },
       createSet: { open: false },
       createSource: { open: false, type: '' },
@@ -54,6 +56,9 @@ export function createWorkspace(deskRid) {
     openCrunchers(node, filter = '') {
       ws.selected = node
       Object.assign(ws.dialogs.crunchers, { open: true, node, filter })
+    },
+    openPipelines(mode = 'manage', node = null) {
+      Object.assign(ws.dialogs.pipelines, { open: true, mode, node })
     },
     askDelete(node) {
       Object.assign(ws.dialogs.deleteNode, { open: true, node })

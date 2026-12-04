@@ -1,13 +1,15 @@
 <script setup>
-import { computed, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getProjects } from '@/api/projects.js'
+import { getPipelines } from '@/api/pipelines.js'
 import { ui } from '@/stores/ui.js'
 import { createWorkspace } from './useWorkspace.js'
 import ProjectDrawer from './ProjectDrawer.vue'
 import NodePanel from './panel/NodePanel.vue'
 import MergeSetsPanel from './panel/MergeSetsPanel.vue'
 import CrunchersDialog from './dialogs/CrunchersDialog.vue'
+import PipelinesDialog from './dialogs/PipelinesDialog.vue'
 import DeleteNodeDialog from './dialogs/DeleteNodeDialog.vue'
 import CreateSetDialog from './dialogs/CreateSetDialog.vue'
 import CreateSourceDialog from './dialogs/CreateSourceDialog.vue'
@@ -39,12 +41,21 @@ watch(
   (rid) => {
     if (!rid) return
     workspace.state.deskRid = `#${String(rid).replace('#', '')}`
+    workspace.state.dialogs.pipelines.open = false
     workspace.select(null)
     loadDesk()
     workspace.reload()
   },
   { immediate: true },
 )
+
+onMounted(async () => {
+  try {
+    workspace.state.pipelinesEnabled = (await getPipelines()) !== null
+  } catch (error) {
+    console.error('Could not check pipeline availability', error)
+  }
+})
 
 onUnmounted(() => {
   ui.projectLabel = ''
@@ -69,6 +80,7 @@ onUnmounted(() => {
     <NodePanel v-else-if="onGraph" class="workspace__panel" />
 
     <CrunchersDialog />
+    <PipelinesDialog v-if="workspace.state.dialogs.pipelines.open" />
     <DeleteNodeDialog />
     <CreateSetDialog />
     <CreateSourceDialog />
