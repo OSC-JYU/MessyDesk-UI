@@ -125,6 +125,15 @@ Rectangular selections on images. ROIs:
 - Can be used as input for targeted processing (e.g., OCR a specific region)
 - Have their own graph node type (`roi-set`)
 
+Opening a region set takes you to the image or image set it was drawn on, not to
+an earlier ancestor such as the original PDF.
+
+From a saved image in a region set, use **Copy regions to…** to apply its layout
+to all other images, odd pages, or even pages. Counting starts at 1 for each
+original PDF; standalone images are counted separately in set order. Copies use
+the same relative coordinates on each image, skip images that already have
+regions, and can be edited individually.
+
 **Verified from:** `src/api/client.js` (ROI methods), `src/features/project/useOpenNode.js` (ROI set handling)
 
 ## Cruncher/Process

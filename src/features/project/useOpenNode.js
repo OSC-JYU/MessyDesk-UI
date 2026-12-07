@@ -4,15 +4,7 @@ import { getDocInfo } from '@/api/files.js'
 import { fileBrowse } from '@/stores/fileBrowse.js'
 import { setContextToQuery } from '@/features/files/browseQuery.js'
 import { ridParam } from '@/features/files/fileTypes.js'
-import {
-  isFileLike,
-  isImageLike,
-  isRoiJson,
-  isSetLike,
-  opensAsFile,
-  roiSourceFromPath,
-  roiSourceNode,
-} from './nodeKinds.js'
+import { isSetLike, opensAsFile, roiSourceFromPath, roiSourceNode } from './nodeKinds.js'
 
 // Opens a file in the viewer, optionally as file `index` of `set` (so the
 // viewer can step through the set) and with an ROI set to edit regions of.
@@ -51,21 +43,18 @@ export function useOpenNode(workspace, flow, { openSet, onFileRemoved = () => {}
   const openFile = useOpenFile(workspace)
 
   async function openRoiSet(node) {
-    const source = roiSourceNode(node, flow.getIncomers)
-    if (source && (isImageLike(source) || (isFileLike(source) && !isRoiJson(source)))) {
-      return openFile(source.id, { roiSet: node })
+    const source =
+      roiSourceNode(node, flow.getIncomers) ||
+      roiSourceFromPath(await getNodePath(node.id).catch(() => []), node.id)
+    if (!source) return openSet(node, null)
+    if (!isSetLike(source)) return openFile(source.id, { roiSet: node })
+
+    const preview = await getSetFiles(source.id, 0, 2).catch(() => null)
+    const only = preview?.files?.[0]
+    if (Number(preview?.file_count) === 1 && only) {
+      return openFile(only['@rid'], { set: source, total: 1, index: 0, roiSet: node })
     }
-    const fromPath = roiSourceFromPath(await getNodePath(node.id).catch(() => []))
-    if (fromPath) return openFile(fromPath, { roiSet: node })
-    if (source && isSetLike(source)) {
-      const preview = await getSetFiles(source.id, 0, 2).catch(() => null)
-      const only = preview?.files?.[0]
-      if (Number(preview?.file_count) === 1 && only) {
-        return openFile(only['@rid'], { set: source, total: 1, index: 0, roiSet: node })
-      }
-      return openSet(source, node)
-    }
-    return openSet(node, null)
+    return openSet(source, node)
   }
 
   return async function openNode(node) {
