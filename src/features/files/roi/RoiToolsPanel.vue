@@ -10,9 +10,12 @@ defineProps({
   shapes: { type: Array, required: true },
   dirty: { type: Boolean, default: false },
   canFinishPolygon: { type: Boolean, default: false },
+  canCopy: { type: Boolean, default: false },
+  copyDisabled: { type: Boolean, default: false },
+  copying: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['finish-polygon', 'save', 'rename', 'label-changed', 'delete'])
+const emit = defineEmits(['finish-polygon', 'save', 'rename', 'label-changed', 'delete', 'copy'])
 
 const ICONS = {
   rect: 'mdi-shape-rectangle-plus',
@@ -55,6 +58,30 @@ const ICONS = {
       <v-alert v-if="dirty" type="warning" variant="tonal" density="compact" class="mt-2"
         >Unsaved changes</v-alert
       >
+    </template>
+
+    <template v-if="canCopy">
+      <v-menu>
+        <template #activator="{ props: activator }">
+          <v-btn
+            v-bind="activator"
+            size="small"
+            variant="outlined"
+            class="mt-2"
+            :disabled="copyDisabled || copying"
+            :loading="copying"
+          >
+            Copy regions to…
+          </v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-item title="All other images" @click="emit('copy', 'all')" />
+          <v-list-item title="Odd pages" @click="emit('copy', 'odd')" />
+          <v-list-item title="Even pages" @click="emit('copy', 'even')" />
+        </v-list>
+      </v-menu>
+      <p class="roi-tools__hint">Page counting restarts for each PDF and for standalone images.</p>
+      <slot />
     </template>
 
     <h3 class="roi-tools__heading">Draw</h3>

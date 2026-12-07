@@ -43,15 +43,6 @@ export function isImageLike(node) {
   )
 }
 
-export function isRoiJson(node) {
-  const d = node?.data || node
-  return (
-    lower(d?.type) === 'roi.json' ||
-    lower(d?.extension) === 'json' ||
-    lower(d?.label).endsWith('.roi.json')
-  )
-}
-
 // A node that opens in the file viewer.
 export function opensAsFile(node) {
   const d = node?.data || {}
@@ -64,31 +55,31 @@ export function opensAsFile(node) {
   return isFile && lower(node?.type) !== 'zip' && type !== 'zip'
 }
 
-// The file an ROI set's regions are drawn on, from the ROI set's path:
-// the first image, or else the first file that is not ROI data.
-export function roiSourceFromPath(path) {
-  const files = (path || []).filter((n) => lower(n?.['@type']) === 'file' && !isRoiJson(n))
-  const image = files.find((n) => lower(n.type) === 'image' || hasImageName(n.extension, n.label))
-  return (image || files[0])?.['@rid'] || null
+function isRoiSource(node) {
+  return isSetLike(node) || (isImageLike(node) && !node.data._file_removed)
 }
 
-// Walks up from an ROI set to what it was made from: the nearest image,
-// else the nearest file, else the nearest set.
+// The API path starts at the ROI set itself, then lists its ancestors.
+export function roiSourceFromPath(path, roiRid) {
+  return (
+    (path || [])
+      .map((data) => ({ id: data['@rid'], data }))
+      .find((node) => node.id && node.id !== roiRid && isRoiSource(node)) || null
+  )
+}
+
+// Stop at the nearest image or set: ancestors of an input set are not its members.
 export function roiSourceNode(roiNode, incomers) {
   const queue = [...(incomers(roiNode) || [])]
   const seen = new Set([roiNode?.id])
-  let file = null
-  let set = null
   while (queue.length) {
     const current = queue.shift()
     if (!current || seen.has(current.id)) continue
     seen.add(current.id)
-    if (isImageLike(current)) return current
-    if (!file && isFileLike(current)) file = current
-    if (!set && isSetLike(current)) set = current
+    if (isRoiSource(current)) return current
     queue.push(...(incomers(current) || []).filter((p) => p && !seen.has(p.id)))
   }
-  return file || set
+  return null
 }
 
 // Every node above (`incomers`) or below (`outgoers`) a node.

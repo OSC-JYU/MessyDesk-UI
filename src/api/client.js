@@ -1055,6 +1055,14 @@ web.createROIs = async function (rid, data, width, height) {
   return result
 }
 
+web.copyImageROIs = async function (rid, setRid, selection) {
+  const response = await axios.post(
+    `/api/images/${rid.replace('#', '')}/sets/${setRid.replace('#', '')}/rois/copy`,
+    { selection },
+  )
+  return response.data
+}
+
 web.saveImageROIs = async function (rid, set_rid, rois) {
   var result = await axios.post(
     `/api/images/${rid.replace('#', '')}/sets/${set_rid.replace('#', '')}/rois`,

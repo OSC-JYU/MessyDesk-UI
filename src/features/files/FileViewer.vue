@@ -172,7 +172,12 @@ onUnmounted(() => window.removeEventListener('keyup', onKey))
               text="It was removed from the disk when it was split into pages, so there is nothing to show. Its pages are in the set made from it."
             />
             <template v-else-if="file">
-              <RoiEditor v-if="fileBrowse.roiTarget" :file="file" :target="fileBrowse.roiTarget" />
+              <RoiEditor
+                v-if="fileBrowse.roiTarget"
+                :file="file"
+                :target="fileBrowse.roiTarget"
+                :can-copy="fileBrowse.context?.mode === 'set'"
+              />
               <component
                 :is="displays[displayName]"
                 v-else

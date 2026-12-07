@@ -4,6 +4,7 @@ import LoadingState from '@/ui/LoadingState.vue'
 import ErrorAlert from '@/ui/ErrorAlert.vue'
 import { folderPreviewUrl } from '../fileUrls.js'
 import { toRid } from '../fileTypes.js'
+import { copyImageROIs } from '@/api/files.js'
 import RoiToolsPanel from './RoiToolsPanel.vue'
 import { useRois } from './useRois.js'
 import {
@@ -26,6 +27,7 @@ import ThumbnailImage from '@/ui/ThumbnailImage.vue'
 const props = defineProps({
   file: { type: Object, required: true },
   target: { type: [Object, String], required: true }, // the ROI set (node or rid)
+  canCopy: { type: Boolean, default: false },
 })
 
 const setRid = computed(() => toRid(props.target?.id || props.target?.['@rid'] || props.target))
@@ -34,6 +36,27 @@ const rois = useRois(
   () => setRid.value,
 )
 const shapes = computed(() => rois.state.shapes)
+const copy = reactive({ busy: false, result: null, error: null })
+const copyDisabled = computed(
+  () =>
+    !shapes.value.length ||
+    rois.state.loading ||
+    rois.state.pendingSaves > 0 ||
+    rois.state.dirty ||
+    Boolean(rois.state.error),
+)
+
+async function copyRegions(selection) {
+  if (copy.busy || copyDisabled.value) return
+  Object.assign(copy, { busy: true, result: null, error: null })
+  try {
+    copy.result = await copyImageROIs(props.file['@rid'], setRid.value, selection)
+  } catch (error) {
+    copy.error = error
+  } finally {
+    copy.busy = false
+  }
+}
 
 const image = ref(null)
 // The preview is not made yet (the backend answered 404).
@@ -293,13 +316,33 @@ onUnmounted(() => {
       v-model:selected-id="selectedId"
       :shapes="shapes"
       :dirty="rois.state.dirty"
+      :can-copy="canCopy"
+      :copy-disabled="copyDisabled"
+      :copying="copy.busy"
       :can-finish-polygon="tool === 'polygon' && polygon.points.length >= 3"
       @finish-polygon="finishPolygon"
       @save="rois.save(true)"
       @rename="(id, label) => (shapes.find((s) => s.id === id).label = label)"
       @label-changed="rois.save()"
       @delete="deleteShape"
-    />
+      @copy="copyRegions"
+    >
+      <v-alert
+        v-if="copy.result"
+        type="success"
+        variant="tonal"
+        density="compact"
+        class="mt-2"
+        role="status"
+      >
+        Images copied to: {{ copy.result.copied }}. Skipped (already have regions):
+        {{ copy.result.skipped }}.
+      </v-alert>
+      <ErrorAlert
+        :error="copy.error"
+        title="Could not finish copying regions. Any copies already made are kept."
+      />
+    </RoiToolsPanel>
 
     <ErrorAlert :error="rois.state.error" title="Could not save the regions" class="roi__error" />
     <v-snackbar v-model="rois.savedNotice.value" color="success" timeout="2000"

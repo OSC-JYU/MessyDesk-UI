@@ -10,7 +10,6 @@ import {
 } from '@/features/project/graphModel.js'
 import {
   isImageLike,
-  isRoiJson,
   isSetLike,
   opensAsFile,
   relatives,
@@ -114,35 +113,41 @@ describe('nodeKinds', () => {
   const image = { id: 'i', type: 'image', data: { '@type': 'File', type: 'image' } }
   const text = { id: 't', type: 'text', data: { '@type': 'File', type: 'text' } }
   const set = { id: 's', type: 'set', data: { '@type': 'Set', type: 'set' } }
-  const roi = { id: 'r', type: 'roi-set', data: { type: 'roi-set' } }
+  const roi = { id: 'r', type: 'roi-set', data: { '@type': 'Set', type: 'roi-set' } }
   const process = { id: 'p', type: 'process', data: { type: 'process' } }
+  const removedPdf = { '@rid': '#73:6153', '@type': 'File', type: 'original-pdf', _file_removed: true }
 
   it('classifies nodes', () => {
     expect(isImageLike(image)).toBe(true)
     expect(isImageLike({ data: { '@type': 'File', label: 'scan.TIF' } })).toBe(true)
     expect(isSetLike(set)).toBe(true)
-    expect(isRoiJson({ type: 'roi.json' })).toBe(true)
     expect(opensAsFile(text)).toBe(true)
     expect(opensAsFile(set)).toBe(false)
     expect(opensAsFile({ type: 'zip', data: { type: 'zip' } })).toBe(false)
   })
 
-  it('finds what an ROI set was made from', () => {
+  it('stops at the source set instead of opening an ancestor image', () => {
     const parents = { r: [process], p: [set], s: [image] }
     const incomers = (n) => parents[n.id] || []
-    expect(roiSourceNode(roi, incomers)).toBe(image)
-    expect(roiSourceNode(roi, (n) => ({ r: [process], p: [set] })[n.id] || [])).toBe(set)
+    expect(roiSourceNode(roi, incomers)).toBe(set)
   })
 
-  it('finds the source image in an ROI path', () => {
-    expect(
-      roiSourceFromPath([
-        { '@rid': '#1', '@type': 'File', type: 'roi.json' },
-        { '@rid': '#2', '@type': 'File', type: 'text' },
-        { '@rid': '#3', '@type': 'File', type: 'image' },
-      ]),
-    ).toBe('#3')
-    expect(roiSourceFromPath([])).toBeNull()
+  it('uses the nearest input set in the API path instead of the deleted PDF', () => {
+    const roiSet = { '@rid': '#151:10', ...roi.data }
+    const inputSet = { '@rid': '#148:9', '@type': 'Set' }
+    const pages = { '@rid': '#145:10', '@type': 'Set', label: 'PDF pages' }
+    expect(roiSourceFromPath([roiSet, inputSet, pages, removedPdf], roiSet['@rid'])).toEqual({
+      id: inputSet['@rid'],
+      data: inputSet,
+    })
+    expect(roiSourceFromPath([roiSet, removedPdf], roiSet['@rid'])).toBeNull()
+  })
+
+  it('opens the image for regions drawn directly on a single image', () => {
+    const roiSet = { '@rid': '#1', ...roi.data }
+    const source = { '@rid': '#2', '@type': 'File', extension: 'tiff' }
+    expect(roiSourceNode(roi, (n) => ({ r: [process], p: [image] })[n.id])).toBe(image)
+    expect(roiSourceFromPath([roiSet, source, removedPdf], roiSet['@rid'])?.id).toBe('#2')
   })
 
   it('collects all relatives in one direction', () => {

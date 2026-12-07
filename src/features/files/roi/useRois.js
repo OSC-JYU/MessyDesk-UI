@@ -5,7 +5,14 @@ import { normalizeRois, roiFileRid, shapesToMap } from './geometry.js'
 // The regions of one image in one ROI set, loaded from and saved to the
 // backend. With auto-save on, every change is saved right away.
 export function useRois(fileRid, setRid) {
-  const state = reactive({ shapes: [], roiRid: null, loading: false, dirty: false, error: null })
+  const state = reactive({
+    shapes: [],
+    roiRid: null,
+    loading: false,
+    pendingSaves: 0,
+    dirty: false,
+    error: null,
+  })
   const autoSave = ref(true)
   const savedNotice = ref(false)
   let token = 0
@@ -16,6 +23,7 @@ export function useRois(fileRid, setRid) {
     state.shapes = []
     state.roiRid = null
     state.dirty = false
+    state.error = null
     if (!file || !set) return
     const mine = ++token
     state.loading = true
@@ -41,6 +49,7 @@ export function useRois(fileRid, setRid) {
     if (!file || !set) return
     const map = shapesToMap(state.shapes)
     state.error = null
+    state.pendingSaves++
     try {
       if (state.roiRid && !Object.keys(map).length) {
         await deleteImageROI(file, set, state.roiRid)
@@ -55,6 +64,8 @@ export function useRois(fileRid, setRid) {
       savedNotice.value = true
     } catch (error) {
       state.error = error
+    } finally {
+      state.pendingSaves--
     }
   }
 
