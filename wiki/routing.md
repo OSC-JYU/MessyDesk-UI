@@ -17,7 +17,7 @@ The router uses `createWebHistory` with `VITE_PUBLIC_PATH` as the base. Routes a
 | `/project/:rid/search` | project-search | `features/search/SearchPage` | Project-scoped search |
 | `/project/:rid/entities` | project-entities | `features/tags/TagsPage` | Project-scoped tags |
 | `/project/:rid/file/:fileRid` | project-file | `features/files/FileViewer` | File viewer |
-| `/services` | services | `features/services/ServicesPage` | Service monitor |
+| `/services` | services | `features/services/ServicesPage` | Service monitor grouped by descriptor category, with advertised task counts, storage mode when reported, and service access groups |
 | `/services/admin` | services-admin | `features/services/ServiceControlPage` | Install/start/stop/forget services; `meta.requiresAdmin` |
 | `/intro` | introduction | `features/help/IntroPage` | Introduction tour |
 | `/files/:rid` | files | `features/files/FileViewer` | File viewer outside a desk |

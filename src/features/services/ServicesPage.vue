@@ -10,10 +10,12 @@ import QueueDialog from './QueueDialog.vue'
 import { usePolling } from './usePolling.js'
 import {
   EMPTY_LOAD,
+  groupServicesByCategory,
   isRunning,
   lastSeenLabel,
   loadByService,
   serviceLocation,
+  serviceStorageMode,
   supportedTypes,
   supportsType,
   toServiceList,
@@ -35,6 +37,7 @@ const state = reactive({
 const load = computed(() => loadByService(state.jobs))
 const types = computed(() => supportedTypes(state.services))
 const visible = computed(() => state.services.filter((s) => supportsType(s, state.filterType)))
+const groups = computed(() => groupServicesByCategory(visible.value))
 const runningCount = computed(() => state.services.filter(isRunning).length)
 const serviceLoad = (service) => load.value[service.id] || EMPTY_LOAD
 
@@ -143,17 +146,24 @@ onMounted(async () => {
             <th>Service</th>
             <th>Health</th>
             <th>Location</th>
-            <th class="text-center">Consumers</th>
+            <th>Storage mode</th>
+            <th>Service groups</th>
             <th>Queue load</th>
             <th>Last seen</th>
             <th><span class="services-page__sr">Queue</span></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="service in visible" :key="service.id">
+        <tbody v-for="group in groups" :key="group.category">
+          <tr>
+            <th colspan="8" scope="rowgroup" class="services-page__group">{{ group.title }}</th>
+          </tr>
+          <tr v-for="service in group.services" :key="service.id">
             <td>
               <div class="services-page__name">{{ service.name || service.id }}</div>
               <div class="services-page__id">{{ service.id }}</div>
+              <div v-if="service.tasks" class="services-page__id">
+                Advertised tasks: {{ Object.keys(service.tasks).length }}
+              </div>
             </td>
             <td>
               <v-chip
@@ -171,7 +181,12 @@ onMounted(async () => {
                 serviceLocation(service)
               }}</v-chip>
             </td>
-            <td class="text-center">{{ (service.consumers || []).length }}</td>
+            <td>{{ serviceStorageMode(service) }}</td>
+            <td>
+              {{
+                (Array.isArray(service.service_groups) && service.service_groups.join(', ')) || '—'
+              }}
+            </td>
             <td>
               <div class="services-page__load">
                 <v-chip
@@ -239,6 +254,11 @@ onMounted(async () => {
 }
 
 .services-page__name {
+  font-weight: var(--md-font-weight-medium);
+}
+
+.services-page__group {
+  background: var(--md-color-surface-subtle);
   font-weight: var(--md-font-weight-medium);
 }
 

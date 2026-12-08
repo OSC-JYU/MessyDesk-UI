@@ -1,6 +1,8 @@
 // Reading the service registry (/api/services) and the active job list
 // (/api/queue/jobs) for the services screens.
 
+import { CATEGORIES, categoryOf, categoryTitle } from './crunchers/crunchers.js'
+
 export function toServiceList(registry) {
   return Object.entries(registry || {})
     .map(([key, service]) => ({ ...service, id: service.id || key }))
@@ -20,6 +22,31 @@ export function serviceLocation(service) {
 
 export function serviceSource(service) {
   return service.kind || (service.nomad ? 'nomad' : service.registration?.source || 'disk')
+}
+
+export function groupServicesByCategory(services) {
+  const byCategory = new Map()
+  for (const service of services) {
+    const category = categoryOf(service)
+    if (!byCategory.has(category)) byCategory.set(category, [])
+    byCategory.get(category).push(service)
+  }
+  return [...CATEGORIES.map(({ value }) => value), 'system', 'uncategorized']
+    .filter((category) => byCategory.has(category))
+    .map((category) => ({
+      category,
+      title: category === 'system' ? 'System' : categoryTitle(category),
+      services: byCategory.get(category),
+    }))
+}
+
+export function serviceStorageMode(service) {
+  const mode = String(service.storage_mode || service.adapter || '')
+    .trim()
+    .toLowerCase()
+  if (mode === 'disk' || mode === 'elg_fs') return 'Shared disk'
+  if (mode === 'http' || mode === 'elg') return 'HTTP'
+  return '—'
 }
 
 export function supportedTypes(services) {

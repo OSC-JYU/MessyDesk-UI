@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
+  groupServicesByCategory,
   isRunning,
   lastSeenLabel,
   loadByService,
   serviceLocation,
   serviceSource,
+  serviceStorageMode,
   supportedTypes,
   supportsType,
   toServiceList,
@@ -37,6 +39,37 @@ describe('serviceStatus', () => {
       'explicit-descriptor',
     )
     expect(serviceSource({})).toBe('disk')
+  })
+
+  it('groups visible services in category order, including system and uncategorized services', () => {
+    const services = [
+      { id: 'alpha', category: 'generative' },
+      { id: 'beta', category: 'preparation' },
+      { id: 'delta', category: 'preparation' },
+      { id: 'gamma', category: 'system' },
+      { id: 'omega' },
+    ]
+    expect(
+      groupServicesByCategory(services).map(({ title, services }) => [
+        title,
+        services.map(({ id }) => id),
+      ]),
+    ).toEqual([
+      ['Preparation & annotation', ['beta', 'delta']],
+      ['Generative AI', ['alpha']],
+      ['System', ['gamma']],
+      ['Uncategorized', ['omega']],
+    ])
+  })
+
+  it.each([
+    [{ adapter: 'elg' }, 'HTTP'],
+    [{ adapter: 'elg_fs' }, 'Shared disk'],
+    [{ storage_mode: 'http', adapter: 'elg_fs' }, 'HTTP'],
+    [{ storage_mode: 'disk', adapter: 'poppler' }, 'Shared disk'],
+    [{ adapter: 'poppler', local_url: 'http://localhost:8300' }, '—'],
+  ])('storage mode of %o is %s', (service, mode) => {
+    expect(serviceStorageMode(service)).toBe(mode)
   })
 
   it('collects supported types and formats and filters by them', () => {
