@@ -50,6 +50,7 @@ const saveLabel = async (value) => {
         :value="node.data.label"
         label="Label"
         placeholder="Add a label"
+        :editable="workspace.canEdit"
         :save="saveLabel"
       >
         <template #default="{ value }">
@@ -62,6 +63,7 @@ const saveLabel = async (value) => {
         label="Description"
         placeholder="Add a description"
         multiline
+        :editable="workspace.canEdit"
         :save="saver('description')"
       />
 
@@ -86,7 +88,7 @@ const saveLabel = async (value) => {
           :src="node.data.image"
           class="node-panel__image"
         />
-        <template v-if="node.type === 'image'">
+        <template v-if="node.type === 'image' && workspace.canEdit">
           <v-btn
             size="small"
             variant="tonal"
@@ -107,6 +109,7 @@ const saveLabel = async (value) => {
 
       <footer class="node-panel__footer">
         <v-btn
+          v-if="workspace.canEdit"
           color="error"
           variant="tonal"
           size="small"

@@ -11,10 +11,13 @@ import { deskHint, nerLabelKey, runLabel } from './tagGroups.js'
 import NerLabel from './NerLabel.vue'
 import MentionPreview from './MentionPreview.vue'
 import TagAdminDialog from './TagAdminDialog.vue'
+import { useWorkspace } from '@/features/project/useWorkspace.js'
 
 // Browse files by tag: manual tags, tags added by machines, and the named
 // entities (NER) models found in the text.
 const route = useRoute()
+const workspace = useWorkspace(true)
+const canEdit = computed(() => !workspace || workspace.canEdit)
 const openResult = useFileOpener()
 
 const scope = computed(() => String(route.params.rid || 'global').replace('#', ''))
@@ -129,6 +132,7 @@ function openHitFile(hit) {
           <h3 class="tags-page__heading">Tags</h3>
           <div>
             <v-btn
+              v-if="canEdit"
               size="small"
               variant="text"
               prepend-icon="mdi-tag-cog-outline"
@@ -258,7 +262,12 @@ function openHitFile(hit) {
       </v-alert>
     </aside>
 
-    <TagAdminDialog v-model="view.adminOpen" :desk-rid="fixedDesk" @changed="tags.loadTypes" />
+    <TagAdminDialog
+      v-if="canEdit"
+      v-model="view.adminOpen"
+      :desk-rid="fixedDesk"
+      @changed="tags.loadTypes"
+    />
   </div>
 </template>
 

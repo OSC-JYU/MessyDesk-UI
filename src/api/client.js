@@ -973,6 +973,30 @@ web.deleteProject = async function (rid) {
   return response
 }
 
+web.getProjectMembers = async function (rid) {
+  return (await axios.get(`/api/projects/${rid.replace('#', '')}/members`)).data
+}
+
+web.addProjectMember = async function (rid, email, role) {
+  return (await axios.post(`/api/projects/${rid.replace('#', '')}/members`, { email, role })).data
+}
+
+web.setProjectMemberRole = async function (rid, memberRid, role) {
+  return (
+    await axios.put(`/api/projects/${rid.replace('#', '')}/members/${memberRid.replace('#', '')}`, {
+      role,
+    })
+  ).data
+}
+
+web.removeProjectMember = async function (rid, memberRid) {
+  return (
+    await axios.delete(
+      `/api/projects/${rid.replace('#', '')}/members/${memberRid.replace('#', '')}`,
+    )
+  ).data
+}
+
 web.setRelationAttribute = async function (rid, data) {
   var result = await axios.post(`/api/graph/edges/${rid.replace('#', '')}`, data)
   return result

@@ -13,6 +13,7 @@ const props = defineProps({
   file: { type: Object, required: true },
   edit: { type: Object, required: true },
   canEditText: { type: Boolean, default: false },
+  canEdit: { type: Boolean, default: false },
   deskRid: { type: String, default: '' },
 })
 
@@ -43,7 +44,7 @@ const showQuickEdit = computed(
 
     <template v-if="!collapsed">
       <v-expansion-panels multiple variant="accordion" class="tools__panels">
-        <v-expansion-panel v-if="showQuickEdit" value="edit">
+        <v-expansion-panel v-if="showQuickEdit && canEdit" value="edit">
           <v-expansion-panel-title>
             <v-icon icon="mdi-history" size="16" class="me-2" aria-hidden="true" />
             Quick edits
@@ -81,6 +82,7 @@ const showQuickEdit = computed(
             <FileTagsTool
               :file="file"
               :desk-rid="deskRid"
+              :editable="canEdit"
               @file-updated="emit('file-updated', $event)"
             />
           </v-expansion-panel-text>
@@ -92,7 +94,7 @@ const showQuickEdit = computed(
         <v-chip v-if="file.edited" size="x-small" color="warning" variant="tonal" label class="mb-2"
           >Quick edit</v-chip
         >
-        <DescriptionField :rid="file['@rid']" :description="file.description" />
+        <DescriptionField :rid="file['@rid']" :description="file.description" :editable="canEdit" />
         <dl v-if="file.metadata" class="tools__meta">
           <template v-if="file.metadata.size"
             ><dt>Size</dt>
@@ -143,7 +145,7 @@ const showQuickEdit = computed(
           >Open file</v-btn
         >
         <v-btn
-          v-if="canRegenerateThumbnail"
+          v-if="canEdit && canRegenerateThumbnail"
           size="small"
           variant="text"
           prepend-icon="mdi-image-refresh-outline"

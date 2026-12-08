@@ -51,6 +51,7 @@ async function onFile(event) {
     </div>
     <div class="desk-panel__cover-actions">
       <v-btn
+        v-if="workspace.canEdit"
         size="x-small"
         variant="text"
         prepend-icon="mdi-upload"
@@ -60,7 +61,11 @@ async function onFile(event) {
         Upload cover
       </v-btn>
       <v-btn
-        v-if="workspace.state.desk?.cover && workspace.state.desk.cover.kind !== 'first-image'"
+        v-if="
+          workspace.canEdit &&
+          workspace.state.desk?.cover &&
+          workspace.state.desk.cover.kind !== 'first-image'
+        "
         size="x-small"
         variant="text"
         prepend-icon="mdi-undo"
@@ -70,6 +75,7 @@ async function onFile(event) {
         Use first image
       </v-btn>
       <input
+        v-if="workspace.canEdit"
         ref="input"
         type="file"
         accept="image/png,image/jpeg,image/webp"
@@ -82,17 +88,24 @@ async function onFile(event) {
     <EditableText
       :value="workspace.state.desk?.description || ''"
       label="Description"
-      placeholder="Add a description"
+      :placeholder="workspace.canEdit ? 'Add a description' : 'No description'"
       multiline
+      :editable="workspace.canEdit"
       :save="saveDescription"
     />
     <v-alert type="info" variant="tonal" density="compact" class="my-3">
-      Upload files and click the cookie on a file to see what crunchers can do with it. Select an
-      image to use it as the cover of the desk.
+      <template v-if="workspace.canEdit">
+        Upload files and click the cookie on a file to see what crunchers can do with it. Select an
+        image to use it as the cover of the desk.
+      </template>
+      <template v-else>
+        You can view this desk and open its files. Editing is limited to desk editors and owners.
+      </template>
     </v-alert>
     <p>Here you see your files and how you have <strong>processed</strong> them with crunchers.</p>
     <div class="desk-panel__actions">
       <v-btn
+        v-if="workspace.canEdit"
         color="primary"
         variant="flat"
         prepend-icon="mdi-upload"
@@ -101,6 +114,7 @@ async function onFile(event) {
         Upload file
       </v-btn>
       <v-btn
+        v-if="workspace.canEdit"
         variant="tonal"
         prepend-icon="mdi-folder-plus-outline"
         @click="workspace.openCreateSet()"

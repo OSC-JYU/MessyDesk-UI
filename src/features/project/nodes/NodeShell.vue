@@ -42,7 +42,7 @@ defineExpose({ crunch })
       <slot name="header" />
     </header>
     <button
-      v-if="crunchable"
+      v-if="crunchable && workspace.canEdit"
       type="button"
       class="gnode__crunch nodrag"
       title="Add cruncher"

@@ -18,6 +18,7 @@ const workspace = useWorkspace()
       </p>
       <div class="empty-desk__actions">
         <v-btn
+          v-if="workspace.canEdit"
           color="primary"
           variant="flat"
           prepend-icon="mdi-upload"
@@ -27,6 +28,7 @@ const workspace = useWorkspace()
           Upload a file
         </v-btn>
         <v-btn
+          v-if="workspace.canEdit"
           variant="tonal"
           prepend-icon="mdi-folder-plus-outline"
           class="nodrag"

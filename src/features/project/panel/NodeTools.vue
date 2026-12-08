@@ -108,8 +108,9 @@ function downloadSet() {
       Open file
     </v-btn>
 
-    <template v-if="hasThumbnail">
+    <template v-if="hasThumbnail && workspace.canEdit">
       <v-btn
+        v-if="workspace.canEdit"
         size="small"
         variant="tonal"
         prepend-icon="mdi-image-refresh"
@@ -141,6 +142,7 @@ function downloadSet() {
         zip.task.message
       }}</v-alert>
       <v-btn
+        v-if="workspace.canEdit"
         size="small"
         variant="tonal"
         prepend-icon="mdi-set-merge"
@@ -149,7 +151,7 @@ function downloadSet() {
         Merge with other sets…
       </v-btn>
       <v-btn
-        v-if="imageSet"
+        v-if="imageSet && workspace.canEdit"
         size="small"
         variant="tonal"
         prepend-icon="mdi-image-refresh"

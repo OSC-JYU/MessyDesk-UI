@@ -61,7 +61,11 @@ function onSetPage(page) {
 desk.flow.onNodeClick(({ node, event }) => {
   if (!node) return
   // Shift or Ctrl/Cmd picks several sets to merge; anything else is a normal selection.
-  if ((event?.shiftKey || event?.ctrlKey || event?.metaKey) && node.type === 'set') {
+  if (
+    workspace.canEdit &&
+    (event?.shiftKey || event?.ctrlKey || event?.metaKey) &&
+    node.type === 'set'
+  ) {
     workspace.toggleSet(node)
     return
   }
@@ -103,6 +107,7 @@ watch(
       :initial-page="setView.page"
       :initial-origin="setView.origin"
       :refresh-token="setView.refresh"
+      :can-edit="workspace.canEdit"
       @page="onSetPage"
       @close="closeSet"
       @upload="workspace.uploadToSet(setView.set)"

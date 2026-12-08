@@ -19,6 +19,7 @@ const props = defineProps({
   refreshToken: { type: Number, default: 0 },
   // The PDF whose files are shown when the set opens (coming back from the file viewer)
   initialOrigin: { type: String, default: '' },
+  canEdit: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['open', 'close', 'upload', 'page'])
@@ -245,7 +246,7 @@ watch(
           {{ grouping ? 'Show all files' : 'Group by PDF' }}
         </v-btn>
         <v-btn
-          v-if="!set.data?.processed"
+          v-if="canEdit && !set.data?.processed"
           size="small"
           variant="text"
           prepend-icon="mdi-upload"

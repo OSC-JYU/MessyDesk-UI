@@ -24,6 +24,7 @@ function open(workspaceSetup) {
   const Host = defineComponent({
     setup() {
       workspace = createWorkspace('#1:0')
+      workspace.state.role = 'owner'
       workspaceSetup(workspace)
       return () => h(MergeSetsPanel)
     },

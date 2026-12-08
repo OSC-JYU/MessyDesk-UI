@@ -10,7 +10,7 @@ defineProps({
   sortDirection: { type: String, default: 'desc' },
 })
 
-const emit = defineEmits(['sort', 'open', 'rename', 'reindex', 'delete'])
+const emit = defineEmits(['sort', 'open', 'rename', 'reindex', 'delete', 'share'])
 
 const columns = [
   { key: 'name', label: 'Desk' },
@@ -81,6 +81,7 @@ const columns = [
             @rename="emit('rename', $event)"
             @reindex="emit('reindex', $event)"
             @delete="emit('delete', $event)"
+            @share="emit('share', $event)"
           />
         </td>
       </tr>

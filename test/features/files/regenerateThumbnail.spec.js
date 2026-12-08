@@ -15,7 +15,8 @@ const { useQuickEdit } = await import('@/features/files/useQuickEdit.js')
 const { default: FileToolsPanel } = await import('@/features/files/tools/FileToolsPanel.vue')
 
 const edit = { busy: false, message: null }
-const mountPanel = (file) => mount(FileToolsPanel, { props: { file, edit } })
+const mountPanel = (file, canEdit = true) =>
+  mount(FileToolsPanel, { props: { file, edit, canEdit } })
 const button = (wrapper) => wrapper.find('[data-test="regenerate-thumbnail"]')
 
 beforeEach(() => vi.clearAllMocks())
@@ -38,6 +39,11 @@ describe('Regenerate thumbnail button', () => {
     expect(button(mountPanel({ '@rid': '#10:4', type: 'image', ref: '#10:1' })).exists()).toBe(
       false,
     )
+  })
+
+  it('is hidden when the user has read-only access', () => {
+    const wrapper = mountPanel({ '@rid': '#10:5', type: 'image' }, false)
+    expect(button(wrapper).exists()).toBe(false)
   })
 })
 

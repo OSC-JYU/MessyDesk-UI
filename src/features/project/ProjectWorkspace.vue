@@ -21,13 +21,22 @@ const workspace = createWorkspace(`#${String(route.params.rid).replace('#', '')}
 const onGraph = computed(() => route.name === 'project-graph')
 
 async function loadDesk() {
+  workspace.state.role = null
   try {
     const desk = (await getProjects()).find((p) => p['@rid'] === workspace.state.deskRid)
     workspace.state.desk = desk
-      ? { label: desk.label, description: desk.description, cover: desk.cover || null }
+      ? {
+          label: desk.label,
+          description: desk.description,
+          cover: desk.cover || null,
+          role: desk.role || 'owner',
+        }
       : null
+    workspace.state.role = desk ? desk.role || 'owner' : null
     ui.projectLabel = desk?.label || ''
   } catch {
+    workspace.state.role = null
+    workspace.state.desk = null
     ui.projectLabel = ''
   }
 }

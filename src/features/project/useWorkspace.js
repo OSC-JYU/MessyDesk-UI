@@ -9,6 +9,7 @@ export function createWorkspace(deskRid) {
   const ws = reactive({
     deskRid,
     desk: null, // the desk's own node, when known
+    role: null,
     selected: null, // the selected Vue Flow node
     selectedSets: [], // sets picked together (shift-click) to merge
     reloadToken: 0, // bump to reload the graph
@@ -32,6 +33,7 @@ export function createWorkspace(deskRid) {
     },
     // Shift-click: adds a set to the sets picked together, or takes it out.
     toggleSet(node) {
+      if (!canEdit()) return
       const picked = ws.selectedSets.filter((n) => n.id !== node.id)
       if (picked.length === ws.selectedSets.length) {
         if (!ws.selectedSets.length && ws.selected?.type === 'set' && ws.selected.id !== node.id)
@@ -41,6 +43,7 @@ export function createWorkspace(deskRid) {
       ws.selectedSets = picked
     },
     startMerge(node) {
+      if (!canEdit()) return
       ws.selected = node
       ws.selectedSets = [node]
     },
@@ -52,35 +55,55 @@ export function createWorkspace(deskRid) {
       ws.fitRequest = { id, at: Date.now() }
     },
     openCrunchers(node, filter = '') {
+      if (!canEdit()) return
       ws.selected = node
       Object.assign(ws.dialogs.crunchers, { open: true, node, filter })
     },
     askDelete(node) {
+      if (!canEdit()) return
       Object.assign(ws.dialogs.deleteNode, { open: true, node })
     },
     openCreateSet() {
+      if (!canEdit()) return
       ws.dialogs.createSet.open = true
     },
     openCreateSource(type) {
+      if (!canEdit()) return
       Object.assign(ws.dialogs.createSource, { open: true, type })
     },
     uploadToDesk() {
+      if (!canEdit()) return
       ws.dialogs.upload.request++
     },
     uploadToSet(set) {
+      if (!canEdit()) return
       ws.dialogs.setUpload.set = set
       ws.dialogs.setUpload.request++
     },
   }
 
+  function canEdit() {
+    return ws.role === 'owner' || ws.role === 'editor'
+  }
+
   // ProjectWorkspace replaces this with the function that reloads the desk's own data.
-  const workspace = { state: ws, refreshDesk: () => {}, ...actions }
+  const workspace = {
+    state: ws,
+    refreshDesk: () => {},
+    get canEdit() {
+      return canEdit()
+    },
+    get isOwner() {
+      return ws.role === 'owner'
+    },
+    ...actions,
+  }
   provide(KEY, workspace)
   return workspace
 }
 
-export function useWorkspace() {
+export function useWorkspace(optional = false) {
   const workspace = inject(KEY, null)
-  if (!workspace) throw new Error('useWorkspace() needs a ProjectWorkspace above it')
+  if (!workspace && !optional) throw new Error('useWorkspace() needs a ProjectWorkspace above it')
   return workspace
 }

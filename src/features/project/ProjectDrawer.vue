@@ -1,5 +1,4 @@
 <script setup>
-import { session } from '@/stores/session.js'
 import { ui } from '@/stores/ui.js'
 import { useWorkspace } from './useWorkspace.js'
 
@@ -23,11 +22,12 @@ function run(action) {
       <v-list-item :to="{ name: 'Home' }" prepend-icon="mdi-arrow-left" title="Back to desks" />
       <v-divider class="my-2" />
       <v-list-item
+        v-if="workspace.canEdit"
         prepend-icon="mdi-file-plus-outline"
         title="Add file"
         @click="run(workspace.uploadToDesk)"
       />
-      <v-list-group value="sources">
+      <v-list-group v-if="workspace.canEdit" value="sources">
         <template #activator="{ props }">
           <v-list-item v-bind="props" prepend-icon="mdi-database-plus-outline" title="Add source" />
         </template>
@@ -43,7 +43,7 @@ function run(action) {
         />
       </v-list-group>
       <v-list-item
-        v-if="session.isAdmin"
+        v-if="workspace.canEdit"
         prepend-icon="mdi-folder-plus-outline"
         title="Create set"
         @click="run(workspace.openCreateSet)"

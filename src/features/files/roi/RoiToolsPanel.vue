@@ -8,6 +8,7 @@ const selectedId = defineModel('selectedId', { type: String, default: null })
 
 defineProps({
   shapes: { type: Array, required: true },
+  editable: { type: Boolean, default: true },
   dirty: { type: Boolean, default: false },
   canFinishPolygon: { type: Boolean, default: false },
   canCopy: { type: Boolean, default: false },
@@ -43,7 +44,7 @@ const ICONS = {
       inset
       hide-details
     />
-    <template v-if="!autoSave">
+    <template v-if="editable && !autoSave">
       <v-btn
         color="primary"
         variant="flat"
@@ -60,7 +61,7 @@ const ICONS = {
       >
     </template>
 
-    <template v-if="canCopy">
+    <template v-if="editable && canCopy">
       <v-menu>
         <template #activator="{ props: activator }">
           <v-btn
@@ -84,24 +85,26 @@ const ICONS = {
       <slot />
     </template>
 
-    <h3 class="roi-tools__heading">Draw</h3>
-    <v-btn-toggle v-model="tool" mandatory density="comfortable" divided variant="outlined">
-      <v-btn value="rect" :prepend-icon="ICONS.rect">Rect</v-btn>
-      <v-btn value="circle" :prepend-icon="ICONS.circle">Circle</v-btn>
-      <v-btn value="polygon" :prepend-icon="ICONS.polygon">Polygon</v-btn>
-    </v-btn-toggle>
-    <p v-if="tool === 'polygon'" class="roi-tools__hint">
-      Click to add points; double-click or Finish to close.
-    </p>
-    <v-btn
-      v-if="canFinishPolygon"
-      size="small"
-      variant="outlined"
-      class="mt-2"
-      @click="emit('finish-polygon')"
-    >
-      Finish polygon
-    </v-btn>
+    <template v-if="editable">
+      <h3 class="roi-tools__heading">Draw</h3>
+      <v-btn-toggle v-model="tool" mandatory density="comfortable" divided variant="outlined">
+        <v-btn value="rect" :prepend-icon="ICONS.rect">Rect</v-btn>
+        <v-btn value="circle" :prepend-icon="ICONS.circle">Circle</v-btn>
+        <v-btn value="polygon" :prepend-icon="ICONS.polygon">Polygon</v-btn>
+      </v-btn-toggle>
+      <p v-if="tool === 'polygon'" class="roi-tools__hint">
+        Click to add points; double-click or Finish to close.
+      </p>
+      <v-btn
+        v-if="canFinishPolygon"
+        size="small"
+        variant="outlined"
+        class="mt-2"
+        @click="emit('finish-polygon')"
+      >
+        Finish polygon
+      </v-btn>
+    </template>
 
     <h3 class="roi-tools__heading">Regions</h3>
     <p v-if="!shapes.length" class="roi-tools__hint">
@@ -117,6 +120,7 @@ const ICONS = {
         @click="selectedId = shape.id"
       >
         <v-text-field
+          v-if="editable"
           :model-value="shape.label"
           :aria-label="`Label of region ${shape.label || shape.id}`"
           placeholder="Label"
@@ -127,8 +131,10 @@ const ICONS = {
           @blur="emit('label-changed')"
           @click.stop
         />
+        <span v-else>{{ shape.label || 'Untitled region' }}</span>
         <template #append>
           <v-btn
+            v-if="editable"
             icon="mdi-delete-outline"
             size="x-small"
             variant="text"

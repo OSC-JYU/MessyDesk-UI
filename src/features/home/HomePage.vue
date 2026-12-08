@@ -16,6 +16,7 @@ import CreateDeskCard from './CreateDeskCard.vue'
 import RenameDeskDialog from './RenameDeskDialog.vue'
 import ReindexDeskDialog from './ReindexDeskDialog.vue'
 import DeleteDeskDialog from './DeleteDeskDialog.vue'
+import DeskMembersDialog from './DeskMembersDialog.vue'
 import StorageCard from './StorageCard.vue'
 import RunningJobsCard from './RunningJobsCard.vue'
 import ActiveCrunchersCard from './ActiveCrunchersCard.vue'
@@ -29,7 +30,13 @@ const view = reactive({
   hidSnackbar: false,
   error: null,
 })
-const dialogs = reactive({ desk: null, rename: false, reindex: false, delete: false })
+const dialogs = reactive({
+  desk: null,
+  rename: false,
+  reindex: false,
+  delete: false,
+  members: false,
+})
 const signedInAs = reactive({ name: '' })
 
 function openDialog(kind, desk) {
@@ -156,6 +163,7 @@ onMounted(async () => {
             @rename="openDialog('rename', $event)"
             @reindex="openDialog('reindex', $event)"
             @delete="openDialog('delete', $event)"
+            @share="openDialog('members', $event)"
           />
           <DeskTable
             v-else
@@ -167,6 +175,7 @@ onMounted(async () => {
             @rename="openDialog('rename', $event)"
             @reindex="openDialog('reindex', $event)"
             @delete="openDialog('delete', $event)"
+            @share="openDialog('members', $event)"
           />
         </SectionCard>
       </div>
@@ -192,6 +201,7 @@ onMounted(async () => {
     <RenameDeskDialog v-model="dialogs.rename" :desk="dialogs.desk" :rename="desks.rename" />
     <ReindexDeskDialog v-model="dialogs.reindex" :desk="dialogs.desk" :reindex="desks.reindex" />
     <DeleteDeskDialog v-model="dialogs.delete" :desk="dialogs.desk" :remove="desks.remove" />
+    <DeskMembersDialog v-model="dialogs.members" :desk="dialogs.desk" />
   </div>
 </template>
 

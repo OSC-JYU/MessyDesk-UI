@@ -7,6 +7,7 @@ const props = defineProps({
   label: { type: String, required: true },
   placeholder: { type: String, default: '' },
   multiline: { type: Boolean, default: false },
+  editable: { type: Boolean, default: true },
   save: { type: Function, required: true },
 })
 
@@ -70,7 +71,7 @@ async function commit() {
     </div>
   </form>
   <button
-    v-else
+    v-else-if="editable"
     type="button"
     class="editable__view"
     :class="{ 'editable__view--empty': !value?.trim() }"
@@ -79,6 +80,13 @@ async function commit() {
   >
     <slot :value="value">{{ value?.trim() ? value : placeholder }}</slot>
   </button>
+  <div
+    v-else
+    class="editable__view editable__view--readonly"
+    :class="{ 'editable__view--empty': !value?.trim() }"
+  >
+    <slot :value="value">{{ value?.trim() ? value : placeholder }}</slot>
+  </div>
 </template>
 
 <style scoped>
@@ -99,6 +107,14 @@ async function commit() {
 .editable__view:hover,
 .editable__view--empty {
   border-color: var(--md-color-border);
+}
+
+.editable__view--readonly {
+  cursor: default;
+}
+
+.editable__view--readonly:hover {
+  border-color: transparent;
 }
 
 .editable__view--empty {

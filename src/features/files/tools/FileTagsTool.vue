@@ -11,6 +11,7 @@ import { taggedByText } from '@/features/tags/tagGroups.js'
 const props = defineProps({
   file: { type: Object, required: true },
   deskRid: { type: String, default: '' },
+  editable: { type: Boolean, default: true },
 })
 const emit = defineEmits(['file-updated'])
 
@@ -63,6 +64,7 @@ onMounted(loadTypes)
 <template>
   <div class="file-tags">
     <v-expansion-panels
+      v-if="editable"
       v-model="openTypes"
       multiple
       variant="accordion"
@@ -109,10 +111,10 @@ onMounted(loadTypes)
         :color="entity.color"
         :prepend-icon="icon(entity.icon)"
         size="small"
-        closable
+        :closable="editable"
         :close-label="`Remove tag ${entity.label}`"
         :disabled="busy"
-        @click:close="change(unLinkEntity, entity.rid)"
+        @click:close="editable && change(unLinkEntity, entity.rid)"
       >
         <v-tooltip v-if="taggedByText(entity)" activator="parent" location="top">
           {{ taggedByText(entity) }}

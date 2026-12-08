@@ -9,7 +9,7 @@ defineProps({
   rows: { type: Array, required: true },
   loading: { type: Boolean, default: false },
 })
-const emit = defineEmits(['rename', 'reindex', 'delete'])
+const emit = defineEmits(['rename', 'reindex', 'delete', 'share'])
 </script>
 
 <template>
@@ -45,6 +45,7 @@ const emit = defineEmits(['rename', 'reindex', 'delete'])
             @rename="emit('rename', $event)"
             @reindex="emit('reindex', $event)"
             @delete="emit('delete', $event)"
+            @share="emit('share', $event)"
           />
         </div>
         <p v-if="row.description" class="desk-grid__description">{{ row.description }}</p>

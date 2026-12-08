@@ -87,6 +87,7 @@ export function toDeskRow(project, docsByProject) {
     created: project.created ? new Date(project.created) : null,
     description: String(project.description || '').trim(),
     cover: project.cover?.url || '',
+    role: project.role || 'owner',
     sizeText: sizeMb === null ? 'No estimate yet' : `${sizeMb.toFixed(1)} MB`,
     itemsText: items === null ? 'Not counted yet' : `${Math.floor(items)} items`,
     docsText: docs === null ? 'n/a' : `${docs} docs`,

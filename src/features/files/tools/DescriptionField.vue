@@ -6,6 +6,7 @@ import { setNodeAttribute } from '@/api/projects.js'
 const props = defineProps({
   rid: { type: String, required: true },
   description: { type: String, default: '' },
+  editable: { type: Boolean, default: true },
 })
 
 const text = ref(props.description || '')
@@ -64,7 +65,7 @@ async function save() {
       </div>
     </template>
     <button
-      v-else
+      v-else-if="editable"
       type="button"
       class="description__text"
       :class="{ 'description__text--empty': !text.trim() }"
@@ -72,6 +73,9 @@ async function save() {
     >
       {{ text.trim() ? text : 'Add a description' }}
     </button>
+    <p v-else class="description__text description__text--readonly">
+      {{ text.trim() ? text : 'No description' }}
+    </p>
   </div>
 </template>
 
@@ -93,6 +97,11 @@ async function save() {
 .description__text:hover,
 .description__text--empty {
   border-color: var(--md-color-border);
+}
+
+.description__text--readonly {
+  border-color: transparent;
+  cursor: default;
 }
 
 .description__text--empty {

@@ -1,5 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { getProjects } from '@/api/projects.js'
+import { useWorkspace } from '@/features/project/useWorkspace.js'
 import { fileBrowse } from '@/stores/fileBrowse.js'
 import LoadingState from '@/ui/LoadingState.vue'
 import ErrorAlert from '@/ui/ErrorAlert.vue'
@@ -19,8 +21,15 @@ import { useQuickEdit } from './useQuickEdit.js'
 // picked in the lineage can open beside the file (side by side, source on the
 // left); the tools then fold away to give the files room.
 const viewer = useFileViewer()
+const workspace = useWorkspace(true)
 const display = ref(null)
 const file = computed(() => fileBrowse.file)
+const standaloneRole = ref(null)
+const canEdit = computed(() =>
+  workspace
+    ? workspace.canEdit
+    : standaloneRole.value === 'owner' || standaloneRole.value === 'editor',
+)
 const displayName = computed(() => displayFor(file.value))
 const quick = useQuickEdit(
   () => file.value,
@@ -66,6 +75,24 @@ const displayProps = computed(() => {
 })
 
 watch(() => file.value?.['@rid'], quick.reset)
+watch(
+  () => file.value?.project_rid,
+  async (projectRid) => {
+    if (workspace || !projectRid) return
+    standaloneRole.value = null
+    try {
+      const projects = await getProjects()
+      const project = projects.find(
+        (candidate) =>
+          String(candidate['@rid']).replace('#', '') === String(projectRid).replace('#', ''),
+      )
+      standaloneRole.value = project?.role || (project ? 'owner' : null)
+    } catch {
+      standaloneRole.value = null
+    }
+  },
+  { immediate: true },
+)
 
 // Arrow keys move through the set or result list, unless typing.
 function onKey(event) {
@@ -176,7 +203,8 @@ onUnmounted(() => window.removeEventListener('keyup', onKey))
                 v-if="fileBrowse.roiTarget"
                 :file="file"
                 :target="fileBrowse.roiTarget"
-                :can-copy="fileBrowse.context?.mode === 'set'"
+                :can-copy="canEdit && fileBrowse.context?.mode === 'set'"
+                :editable="canEdit"
               />
               <component
                 :is="displays[displayName]"
@@ -200,6 +228,7 @@ onUnmounted(() => window.removeEventListener('keyup', onKey))
       :file="file"
       :edit="quick.edit"
       :can-edit-text="displayName === 'text'"
+      :can-edit="canEdit"
       :desk-rid="viewer.deskRid.value"
       @file-updated="(updated) => (fileBrowse.file = updated)"
       @quick-edit="quick.act"

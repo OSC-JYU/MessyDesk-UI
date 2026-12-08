@@ -3,11 +3,11 @@
 defineProps({
   row: { type: Object, required: true },
 })
-const emit = defineEmits(['rename', 'reindex', 'delete'])
+const emit = defineEmits(['rename', 'reindex', 'delete', 'share'])
 </script>
 
 <template>
-  <v-menu location="bottom end">
+  <v-menu v-if="row.role === 'owner' || row.role === 'editor'" location="bottom end">
     <template #activator="{ props }">
       <v-btn
         v-bind="props"
@@ -18,14 +18,26 @@ const emit = defineEmits(['rename', 'reindex', 'delete'])
       />
     </template>
     <v-list density="compact">
-      <v-list-item prepend-icon="mdi-pencil" title="Rename desk" @click="emit('rename', row)" />
+      <v-list-item
+        v-if="row.role === 'owner' || row.role === 'editor'"
+        prepend-icon="mdi-pencil"
+        title="Rename desk"
+        @click="emit('rename', row)"
+      />
+      <v-list-item
+        v-if="row.role === 'owner'"
+        prepend-icon="mdi-account-multiple-outline"
+        title="Manage sharing"
+        @click="emit('share', row)"
+      />
       <v-list-item
         prepend-icon="mdi-refresh"
         title="Re-index search"
         @click="emit('reindex', row)"
       />
-      <v-divider />
+      <v-divider v-if="row.role === 'owner'" />
       <v-list-item
+        v-if="row.role === 'owner'"
         prepend-icon="mdi-delete-outline"
         title="Delete desk"
         base-color="error"

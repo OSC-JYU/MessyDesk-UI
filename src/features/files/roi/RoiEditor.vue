@@ -28,6 +28,7 @@ const props = defineProps({
   file: { type: Object, required: true },
   target: { type: [Object, String], required: true }, // the ROI set (node or rid)
   canCopy: { type: Boolean, default: false },
+  editable: { type: Boolean, default: true },
 })
 
 const setRid = computed(() => toRid(props.target?.id || props.target?.['@rid'] || props.target))
@@ -97,19 +98,21 @@ function pointFrom(event) {
 const nextLabel = () => `Region ${shapes.value.length + 1}`
 
 function addShape(shape) {
+  if (!props.editable) return
   rois.state.shapes = [...shapes.value, shape]
   selectedId.value = shape.id
   rois.save()
 }
 
 function deleteShape(id) {
+  if (!props.editable) return
   rois.state.shapes = shapes.value.filter((s) => s.id !== id)
   if (selectedId.value === id) selectedId.value = null
   rois.save()
 }
 
 function finishPolygon() {
-  if (polygon.points.length < 3) return
+  if (!props.editable || polygon.points.length < 3) return
   addShape({
     id: makeShapeId(),
     type: 'polygon',
@@ -120,7 +123,7 @@ function finishPolygon() {
 }
 
 function onDown(event) {
-  if (!image.value || event.button !== 0) return
+  if (!props.editable || !image.value || event.button !== 0) return
   const point = pointFrom(event)
   if (tool.value === 'polygon') {
     polygon.points.push({ xPct: point.xPct, yPct: point.yPct })
@@ -150,7 +153,7 @@ function onDown(event) {
 }
 
 function onMove(event) {
-  if (!image.value) return
+  if (!props.editable || !image.value) return
   if (tool.value === 'polygon' && polygon.points.length) {
     const p = pointFrom(event)
     polygon.hover = { xPct: p.xPct, yPct: p.yPct }
@@ -170,6 +173,7 @@ function onMove(event) {
 }
 
 function onUp() {
+  if (!props.editable) return
   if (drag.type === 'draw' && draft.value && isBigEnough(draft.value, size)) addShape(draft.value)
   else if (drag.type && drag.type !== 'draw' && drag.moved) rois.save()
   draft.value = null
@@ -185,6 +189,7 @@ function onUp() {
 }
 
 function startDrag(type, event, extra = {}) {
+  if (!props.editable) return
   const shape = extra.shape || selected.value
   selectedId.value = shape.id
   Object.assign(drag, {
@@ -262,7 +267,7 @@ onUnmounted(() => {
             </text>
           </g>
 
-          <g v-if="selected?.type === 'rect'">
+          <g v-if="editable && selected?.type === 'rect'">
             <circle
               v-for="handle in rectHandles(selected, size)"
               :key="handle.key"
@@ -274,14 +279,14 @@ onUnmounted(() => {
             />
           </g>
           <circle
-            v-else-if="selected?.type === 'circle'"
+            v-else-if="editable && selected?.type === 'circle'"
             :cx="circlePx(selected, size).cx + circlePx(selected, size).r"
             :cy="circlePx(selected, size).cy"
             r="6"
             class="roi__handle"
             @pointerdown.stop="startDrag('resize-circle', $event)"
           />
-          <g v-else-if="selected?.type === 'polygon'">
+          <g v-else-if="editable && selected?.type === 'polygon'">
             <circle
               v-for="(point, index) in selected.points"
               :key="index"
@@ -315,11 +320,12 @@ onUnmounted(() => {
       v-model:auto-save="rois.autoSave.value"
       v-model:selected-id="selectedId"
       :shapes="shapes"
+      :editable="editable"
       :dirty="rois.state.dirty"
       :can-copy="canCopy"
       :copy-disabled="copyDisabled"
       :copying="copy.busy"
-      :can-finish-polygon="tool === 'polygon' && polygon.points.length >= 3"
+      :can-finish-polygon="editable && tool === 'polygon' && polygon.points.length >= 3"
       @finish-polygon="finishPolygon"
       @save="rois.save(true)"
       @rename="(id, label) => (shapes.find((s) => s.id === id).label = label)"
