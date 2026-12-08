@@ -1091,6 +1091,11 @@ web.getLayoutByTarget = async function () {
   return {}
 }
 
+web.retryPdfIntake = async function (setRid) {
+  const response = await axios.post(`/api/sets/${setRid.replace('#', '')}/pdf-intake/retry`)
+  return response.data
+}
+
 web.uploadFile = async function (fileObject, project_rid, set_rid, options = {}) {
   var formData = new FormData()
   formData.append('file', fileObject)
@@ -1116,12 +1121,22 @@ web.uploadFile = async function (fileObject, project_rid, set_rid, options = {})
 web.uploadFiles = async function (fileObjects, project_rid, set_rid, options = {}) {
   if (!set_rid) throw new Error('Multiple file upload is only supported for Sets')
   const files = Array.isArray(fileObjects) ? fileObjects : [fileObjects]
+  const isPdf = (file) =>
+    file.type !== 'application/zip' &&
+    !file.type.startsWith('image/') &&
+    !/\.zip$/i.test(file.name) &&
+    (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))
+  const firstPdf = files.findIndex(isPdf)
+  const ordered =
+    firstPdf > 0
+      ? [files[firstPdf], ...files.slice(0, firstPdf), ...files.slice(firstPdf + 1)]
+      : files
 
   const chunkSize = options.chunkSize || 20
   const concurrency = options.concurrency || 3
   const chunks = []
-  for (let i = 0; i < files.length; i += chunkSize) {
-    chunks.push(files.slice(i, i + chunkSize))
+  for (let i = 0; i < ordered.length; i += chunkSize) {
+    chunks.push(ordered.slice(i, i + chunkSize))
   }
 
   const queryParams = []
@@ -1156,6 +1171,10 @@ web.uploadFiles = async function (fileObjects, project_rid, set_rid, options = {
 
   // Run chunks with limited concurrency
   let nextChunkIndex = 0
+  if (firstPdf >= 0 && chunks.length > 1) {
+    // The first PDF establishes the set's mixed-import state before other chunks reach the server.
+    await sendChunk(chunks[nextChunkIndex++])
+  }
   async function worker() {
     while (nextChunkIndex < chunks.length) {
       const current = chunks[nextChunkIndex++]

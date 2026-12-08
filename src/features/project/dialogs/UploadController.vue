@@ -60,7 +60,9 @@ async function uploadToSet() {
       onProgress: (progress) => (state.progress = progress),
     })
     if (result.failed?.length) {
-      state.error = `${result.uploaded.length} of ${state.files.length} files uploaded. Failed: ${result.failed.map((f) => f.filename || 'unknown').join(', ')}`
+      const filenames = result.failed.map((f) => f.filename || 'unknown').join(', ')
+      const reasons = [...new Set(result.failed.map((f) => f.error).filter(Boolean))].join(' ')
+      state.error = `${result.uploaded.length} of ${state.files.length} files uploaded. Failed: ${filenames}.${reasons ? ` ${reasons}` : ''}`
     } else {
       state.notice = `${result.uploaded.length} file${result.uploaded.length === 1 ? '' : 's'} uploaded.`
       state.setOpen = false

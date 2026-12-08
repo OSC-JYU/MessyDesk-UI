@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { settings } from '@/stores/settings.js'
 import { getSetFiles } from '@/api/projects.js'
 import { getImageROIs } from '@/api/files.js'
@@ -25,6 +25,7 @@ const props = defineProps({
 const emit = defineEmits(['open', 'close', 'upload', 'page'])
 
 const PER_PAGE = 10
+const REFRESH_INTERVAL_MS = 1000
 // The set is browsed by original PDF (a card per PDF, then its files) when the user's setting
 // says so, unless this view switched it off or on. `origin` is the PDF whose files are shown.
 const state = reactive({
@@ -43,6 +44,10 @@ const state = reactive({
   error: null,
 })
 const roiPresence = new Map()
+let refreshTimer
+let refreshPending = false
+let loadingPage = false
+let requestId = 0
 
 const crumbs = computed(() => {
   const items = [{ key: 'set', label: props.set.data?.label || 'Set' }]
@@ -63,7 +68,7 @@ function fileResult(file) {
   const result = taggedFileToResult(file)
   return {
     ...result,
-    thumb: versioned(result.thumb, props.refreshToken || ''),
+    thumb: versioned(result.thumb, file.thumbnail_version),
     badge: file.has_rois ? 'Has regions' : '',
     origin_rid: file.origin_rid || '',
   }
@@ -111,11 +116,18 @@ async function markRegions(files) {
   )
 }
 
-// `quiet` reloads in place (no spinner, files stay on screen) for thumbnail updates that arrive
-// while the set is being browsed.
+function scheduleRefresh() {
+  if (!refreshPending || loadingPage || refreshTimer !== undefined) return
+  refreshTimer = setTimeout(() => load({ quiet: true }), REFRESH_INTERVAL_MS)
+}
+
 async function load({ quiet = false } = {}) {
+  clearTimeout(refreshTimer)
+  refreshTimer = undefined
+  refreshPending = false
+  loadingPage = true
+  const id = ++requestId
   if (!quiet) state.loading = true
-  state.error = null
   try {
     const skip = (state.page - 1) * PER_PAGE
     // Always in the grouped order, which is the order the file viewer steps in.
@@ -123,12 +135,16 @@ async function load({ quiet = false } = {}) {
       ? { group: 'origin', origin: state.origin?.rid }
       : { group: 'origin', order: 'flat' }
     const data = await getSetFiles(props.set.id, skip, PER_PAGE, options)
+    if (id !== requestId) return
     if (options.origin && !data?.origin) {
       // The PDF is not in this set (any more): back to the top level.
       state.origin = null
       state.page = state.topPage
       return load()
     }
+    const files = data?.entries ? [] : await markRegions(data?.files || [])
+    if (id !== requestId) return
+    state.error = null
     state.groupable = Boolean(data?.grouped)
     state.setTotal = Number(data?.set_total ?? data?.file_count ?? 0)
     state.countText = ''
@@ -146,15 +162,19 @@ async function load({ quiet = false } = {}) {
     } else {
       state.entries = null
       state.total = Number(data?.file_count || 0)
-      state.files = await markRegions(data?.files || [])
+      state.files = files
       state.offsets.origin = Number(data?.offset || 0)
       if (data?.origin) state.origin = data.origin
       else state.origin = null
     }
   } catch (error) {
-    state.error = error
+    if (id === requestId) state.error = error
   } finally {
-    state.loading = false
+    if (id === requestId) {
+      state.loading = false
+      loadingPage = false
+      scheduleRefresh()
+    }
   }
 }
 
@@ -213,8 +233,15 @@ watch(
 )
 watch(
   () => props.refreshToken,
-  () => load({ quiet: true }),
+  () => {
+    refreshPending = true
+    scheduleRefresh()
+  },
 )
+onBeforeUnmount(() => {
+  clearTimeout(refreshTimer)
+  requestId++
+})
 </script>
 
 <template>

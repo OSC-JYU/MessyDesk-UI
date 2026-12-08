@@ -20,6 +20,7 @@ const DATA_FIELDS = [
   'params_summary',
   'types',
   '_file_removed',
+  'pdf_split',
 ]
 
 export const EMPTY_DESK_ID = 'empty-desk'
@@ -105,6 +106,7 @@ const UPDATE_FIELDS = [
   'text_samples',
   'edited',
   '_file_removed',
+  'pdf_split',
 ]
 
 // Copies changed fields onto `target`; returns whether anything changed.

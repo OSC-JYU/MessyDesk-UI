@@ -48,6 +48,7 @@ export function isOpenable(node) {
     kind === 'file' &&
     String(node?.type || '').toLowerCase() !== 'zip' &&
     Boolean(node?.['@rid']) &&
+    node?.pdf_source !== true &&
     !isRemoved(node)
   )
 }

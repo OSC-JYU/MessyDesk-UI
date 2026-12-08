@@ -100,7 +100,13 @@ function open(node) {
             {{ nodeKind(node) }}
           </span>
           <span class="lineage__label" :title="node.label">{{ node.label }}</span>
-          <span v-if="isRemoved(node)" class="lineage__removed">File deleted after splitting</span>
+          <span v-if="isRemoved(node)" class="lineage__removed">
+            {{
+              node.pdf_split_status === 'expired'
+                ? 'Original expired after a failed split'
+                : 'File deleted after splitting'
+            }}
+          </span>
           <ThumbnailImage
             v-if="node.type === 'image' && node.path"
             :src="previewUrl(node.path)"

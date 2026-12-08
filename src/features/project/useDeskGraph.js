@@ -91,7 +91,7 @@ export function useDeskGraph(workspace, { onThumbnailsChanged, onSetContentChang
 
   function addFromEvent(event) {
     // Files uploaded into a set are not drawn on the desk.
-    if (event.set) return onSetContentChanged?.()
+    if (event.set) return onSetContentChanged?.(event.set)
     graph.nodes = graph.nodes.filter((n) => n.id !== EMPTY_DESK_ID)
     const added = nodesFromAddEvent(event, randomPosition)
     graph.nodes.push(...added.nodes)
@@ -123,7 +123,7 @@ export function useDeskGraph(workspace, { onThumbnailsChanged, onSetContentChang
       case 'process_finished':
         if (event.process) updateNode(event.process['@rid'], event.process)
         if (event.set) updateNode(event.set['@rid'], event.set)
-        onSetContentChanged?.()
+        if (event.set) onSetContentChanged?.(event.set['@rid'])
         break
     }
   }

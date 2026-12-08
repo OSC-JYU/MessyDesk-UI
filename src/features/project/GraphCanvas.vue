@@ -25,7 +25,9 @@ const setView = reactive({ set: null, roiSet: null, page: 1, origin: '', refresh
 
 const desk = useDeskGraph(workspace, {
   onThumbnailsChanged: () => setView.set && setView.refresh++,
-  onSetContentChanged: () => setView.set && setView.refresh++,
+  onSetContentChanged: (rid) => {
+    if (setView.set?.id === rid) setView.refresh++
+  },
 })
 
 // The server sends thumbnails of the open set as they arrive, and only the visible ones otherwise.

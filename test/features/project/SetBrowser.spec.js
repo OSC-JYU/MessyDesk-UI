@@ -59,6 +59,91 @@ beforeEach(() => {
 })
 
 describe('SetBrowser grouping', () => {
+  it('batches live updates without resetting unchanged group thumbnails', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const groups = {
+      ...top,
+      entries: top.entries.slice(0, 2).map((entry, index) => ({
+        ...entry,
+        cover: {
+          ...entry.cover,
+          type: 'pdf',
+          thumb: `/api/thumbnails/${index}`,
+          thumbnail_version: 1,
+        },
+      })),
+    }
+    getSetFiles.mockResolvedValue(groups)
+    const wrapper = mountBrowser()
+    try {
+      await flushPromises()
+      const covers = () => wrapper.findAll('.result-card img').map((img) => img.attributes('src'))
+      const initial = covers()
+      expect(initial).toHaveLength(2)
+      await wrapper.setProps({ refreshToken: 1 })
+      await vi.advanceTimersByTimeAsync(500)
+      await wrapper.setProps({ refreshToken: 2 })
+      expect(getSetFiles).toHaveBeenCalledTimes(1)
+      expect(covers()).toEqual(initial)
+
+      getSetFiles.mockResolvedValue({
+        ...groups,
+        entries: [{ ...groups.entries[0], count: 5 }, groups.entries[1]],
+      })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(getSetFiles).toHaveBeenCalledTimes(2)
+      expect(wrapper.findAll('.result-card')[0].text()).toContain('5 files')
+      expect(covers()).toEqual(initial)
+
+      getSetFiles.mockResolvedValue({
+        ...groups,
+        entries: [
+          {
+            ...groups.entries[0],
+            count: 6,
+            cover: { ...groups.entries[0].cover, thumbnail_version: 2 },
+          },
+          groups.entries[1],
+        ],
+      })
+      await wrapper.setProps({ refreshToken: 3 })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(covers()).toEqual(['/api/thumbnails/0/thumbnail.jpg?v=2', initial[1]])
+
+      await wrapper.setProps({ refreshToken: 4 })
+      wrapper.unmount()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(getSetFiles).toHaveBeenCalledTimes(3)
+    } finally {
+      if (wrapper.exists()) wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not replace the open PDF with an earlier background response', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let finishRefresh
+    getSetFiles
+      .mockResolvedValueOnce(top)
+      .mockImplementationOnce(() => new Promise((resolve) => (finishRefresh = resolve)))
+      .mockResolvedValueOnce(inside)
+    const wrapper = mountBrowser()
+    try {
+      await flushPromises()
+      await wrapper.setProps({ refreshToken: 1 })
+      await vi.advanceTimersByTimeAsync(1000)
+      await wrapper.findAll('.result-card')[1].trigger('click')
+      await flushPromises()
+      finishRefresh(top)
+      await flushPromises()
+      expect(wrapper.find('.crumbs__step').exists()).toBe(true)
+      expect(wrapper.findAll('.result-card')).toHaveLength(2)
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
   it('shows a card per PDF, then the files that come from no PDF', async () => {
     getSetFiles.mockResolvedValue(top)
     const wrapper = mountBrowser()
