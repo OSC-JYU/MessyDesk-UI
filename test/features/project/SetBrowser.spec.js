@@ -58,6 +58,33 @@ beforeEach(() => {
   setSettings({ group_pdf: 'on' })
 })
 
+describe('SetBrowser empty state', () => {
+  it('offers the upload action next to the empty-set message', async () => {
+    getSetFiles.mockResolvedValue({ file_count: 0, files: [] })
+    const wrapper = mountBrowser({ canEdit: true })
+    await flushPromises()
+
+    const emptyState = wrapper.get('.empty-state')
+    expect(emptyState.text()).toContain('This set is empty')
+    const button = emptyState.get('button')
+    expect(button.text()).toBe('Add files')
+    await button.trigger('click')
+    expect(wrapper.emitted('upload')).toHaveLength(1)
+  })
+
+  it.each([
+    ['read-only', { canEdit: false }],
+    ['processed', { canEdit: true, set: { ...set, data: { ...set.data, processed: true } } }],
+  ])('does not offer uploads for an empty %s set', async (_, props) => {
+    getSetFiles.mockResolvedValue({ file_count: 0, files: [] })
+    const wrapper = mountBrowser(props)
+    await flushPromises()
+
+    expect(wrapper.get('.empty-state').text()).toContain('This set is empty')
+    expect(wrapper.text()).not.toContain('Add files')
+  })
+})
+
 describe('SetBrowser grouping', () => {
   it('batches live updates without resetting unchanged group thumbnails', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })

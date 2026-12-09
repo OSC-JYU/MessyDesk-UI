@@ -20,6 +20,9 @@ Vue Flow (`@vue-flow/core`) and laid out left to right with dagre. The code is i
 | `panel/` | Node panel: label and description editing, tools, process details |
 | `dialogs/` | Crunchers, delete node, create set, create source, uploads |
 
+The set browser shows “This set is empty” when a set has no files. If uploads are allowed,
+the **Add files** button next to the message opens the upload dialog.
+
 ## Node types
 
 `nodes/index.js` maps Vue Flow node types to components; `graphModel.toFlowNode` sets the node type

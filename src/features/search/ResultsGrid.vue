@@ -51,7 +51,11 @@ const offset = computed(() => (page.value - 1) * props.perPage)
         icon="mdi-folder-search-outline"
         :title="emptyTitle"
         :text="emptyText"
-      />
+      >
+        <template v-if="$slots['empty-actions']" #actions>
+          <slot name="empty-actions" />
+        </template>
+      </EmptyState>
       <div v-else class="results__grid">
         <ResultCard
           v-for="(result, index) in visible"

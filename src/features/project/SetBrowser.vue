@@ -63,6 +63,8 @@ const crumbs = computed(() => {
 })
 
 const grouping = computed(() => (state.override ?? settings.group_pdf) === 'on')
+const isEmptySet = computed(() => !state.loading && !state.error && state.setTotal === 0)
+const canUpload = computed(() => props.canEdit && !props.set.data?.processed)
 
 function fileResult(file) {
   const result = taggedFileToResult(file)
@@ -255,7 +257,7 @@ onBeforeUnmount(() => {
       :total="state.total"
       :per-page="PER_PAGE"
       :loading="state.loading"
-      empty-title="This set is empty"
+      :empty-title="isEmptySet ? 'This set is empty' : 'No files to display'"
       @open="open"
     >
       <template #title>
@@ -273,7 +275,7 @@ onBeforeUnmount(() => {
           {{ grouping ? 'Show all files' : 'Group by PDF' }}
         </v-btn>
         <v-btn
-          v-if="canEdit && !set.data?.processed"
+          v-if="canUpload && !isEmptySet"
           size="small"
           variant="text"
           prepend-icon="mdi-upload"
@@ -288,6 +290,11 @@ onBeforeUnmount(() => {
           aria-label="Close set"
           @click="emit('close')"
         />
+      </template>
+      <template v-if="canUpload && isEmptySet" #empty-actions>
+        <v-btn color="primary" prepend-icon="mdi-upload" @click="emit('upload')">
+          Add files
+        </v-btn>
       </template>
     </ResultsGrid>
   </div>
