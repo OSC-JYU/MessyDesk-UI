@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { version } from '../package.json'
 
 // Opens every route and saves a screenshot at 1440 px and 1024 px wide into
 // e2e/screenshots/<SHOT_LABEL>/. Compare two labels (e.g. "before" and
@@ -140,6 +141,11 @@ test('login page shows the SSO identity and the request button', async ({ page }
   await expect(page.getByText('local.user@localhost')).toBeVisible()
   // Not clicked: sending would create a permission request in the backend.
   await expect(page.locator('.login-card .v-btn')).toBeVisible()
+})
+
+test('home shows the deployed UI version', async ({ page }) => {
+  await open(page, '/')
+  await expect(page.getByText(`Welcome to MessyDesk v${version}!`, { exact: true })).toBeVisible()
 })
 
 test('home lists desks, sorts them and opens one', async ({ page }) => {

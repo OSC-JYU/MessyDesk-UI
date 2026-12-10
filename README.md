@@ -10,6 +10,8 @@ for architecture notes.
 
 ## Development
 
+The home page displays the UI release version from [`package.json`](package.json) at build time.
+
 ```sh
 npm install
 npm run dev        # Vite on port 3000, proxies /api, /events, /images, /icons to localhost:8200

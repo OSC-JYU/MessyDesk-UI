@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import { version } from '../../../package.json'
 import { session } from '@/stores/session.js'
 import { settings, saveSetting } from '@/stores/settings.js'
 import { getSsoUser } from '@/api/session.js'
@@ -90,7 +91,7 @@ onMounted(async () => {
     <header class="home__hero">
       <div>
         <h1 class="home__title">Digitally JYUrs</h1>
-        <p class="home__welcome">Welcome to the next version of MessyDesk!</p>
+        <p class="home__welcome">Welcome to MessyDesk v{{ version }}!</p>
       </div>
       <div class="home__identity">
         <img :src="organisationLogo" alt="University of Jyväskylä" class="home__logo" />
