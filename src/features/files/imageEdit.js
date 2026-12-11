@@ -37,18 +37,44 @@ function loadImage(blob) {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve({ img, url })
-    img.onerror = (e) => {
+    img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(e)
+      reject(new Error('Could not read the image. Try a different file.'))
     }
     img.src = url
   })
 }
 
-function canvasToBlob(canvas, type, fallback) {
-  return new Promise((resolve) =>
-    canvas.toBlob((b) => resolve(b || fallback), type || 'image/png', 0.95),
-  )
+function canvasToBlob(canvas, type) {
+  return new Promise((resolve) => canvas.toBlob(resolve, type || 'image/png', 0.95))
+}
+
+export async function resizeImageToFit(blob, maxBytes) {
+  if (blob.size <= maxBytes) return blob
+
+  const { img, url } = await loadImage(blob)
+  try {
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Could not resize the image. Try a smaller file.')
+
+    const { naturalWidth, naturalHeight } = img
+    const sourceEdge = Math.max(naturalWidth, naturalHeight)
+    let edge = Math.min(1600, sourceEdge)
+    while (edge >= 1) {
+      const scale = edge / sourceEdge
+      canvas.width = Math.max(1, Math.round(naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(naturalHeight * scale))
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      const resized = await canvasToBlob(canvas, blob.type)
+      if (!resized?.size) break
+      if (resized.size <= maxBytes) return resized
+      edge = Math.floor(edge / 2)
+    }
+    throw new Error('Could not make the image small enough. Try a smaller file.')
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 export async function rotateBlob(blob, degrees) {
@@ -65,7 +91,7 @@ export async function rotateBlob(blob, degrees) {
     ctx.translate(canvas.width / 2, canvas.height / 2)
     ctx.rotate((angle * Math.PI) / 180)
     ctx.drawImage(img, -img.width / 2, -img.height / 2)
-    return await canvasToBlob(canvas, blob.type, blob)
+    return (await canvasToBlob(canvas, blob.type)) || blob
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -85,7 +111,7 @@ export async function cropBlob(blob, crop) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return blob
     ctx.drawImage(img, x, y, width, height, 0, 0, width, height)
-    return await canvasToBlob(canvas, blob.type, blob)
+    return (await canvasToBlob(canvas, blob.type)) || blob
   } finally {
     URL.revokeObjectURL(url)
   }

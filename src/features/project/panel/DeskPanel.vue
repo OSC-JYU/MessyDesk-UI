@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { resetProjectCover, setProjectAttribute, uploadProjectCover } from '@/api/projects.js'
+import { resizeImageToFit } from '@/features/files/imageEdit.js'
 import ErrorAlert from '@/ui/ErrorAlert.vue'
 import ThumbnailImage from '@/ui/ThumbnailImage.vue'
 import { useWorkspace } from '../useWorkspace.js'
@@ -13,6 +14,8 @@ const workspace = useWorkspace()
 const input = ref(null)
 const busy = ref(false)
 const error = ref(null)
+const MAX_COVER_BYTES = 2 * 1024 * 1024
+const COVER_TYPES = 'image/png,image/jpeg,image/webp'
 
 async function saveDescription(value) {
   await setProjectAttribute(workspace.state.deskRid, { key: 'description', value })
@@ -35,7 +38,14 @@ async function changeCover(action) {
 async function onFile(event) {
   const file = event.target.files?.[0]
   event.target.value = ''
-  if (file) await changeCover(() => uploadProjectCover(workspace.state.deskRid, file))
+  if (!file) return
+  const rid = workspace.state.deskRid
+  await changeCover(async () => {
+    if (!COVER_TYPES.split(',').includes(file.type)) {
+      throw new Error('The cover must be a PNG, JPEG or WebP image.')
+    }
+    await uploadProjectCover(rid, await resizeImageToFit(file, MAX_COVER_BYTES))
+  })
 }
 </script>
 
@@ -78,7 +88,7 @@ async function onFile(event) {
         v-if="workspace.canEdit"
         ref="input"
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        :accept="COVER_TYPES"
         hidden
         @change="onFile"
       />

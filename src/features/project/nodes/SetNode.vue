@@ -7,6 +7,7 @@ import { retryPdfIntake } from '@/api/files.js'
 import ErrorAlert from '@/ui/ErrorAlert.vue'
 import NodeShell from './NodeShell.vue'
 import ThumbnailImage from '@/ui/ThumbnailImage.vue'
+import { useWorkspace } from '../useWorkspace.js'
 
 // A set of files: file count, a preview grid (thumbnails, PDF icons or text
 // samples), and the cruncher once it has files and is not being filled.
@@ -15,6 +16,7 @@ const props = defineProps({
   data: { type: Object, required: true },
 })
 
+const workspace = useWorkspace()
 const split = computed(() => props.data.pdf_split)
 const splitting = computed(() => ['running', 'waiting'].includes(split.value?.status))
 const running = computed(() => props.data.status === 'running' || splitting.value)
@@ -100,6 +102,12 @@ async function retry() {
       class="ma-4"
       aria-hidden="true"
     />
+    <p
+      v-else-if="data.isRoot && workspace.canEdit && !data.processed && !running"
+      class="set-node__empty"
+    >
+      Empty set. Double-click to add files.
+    </p>
     <pre v-if="data.description" class="mt-2">{{ data.description }}</pre>
   </NodeShell>
 </template>
@@ -131,5 +139,10 @@ async function retry() {
 .set-node__sample p {
   margin: var(--md-space-1) 0 0;
   white-space: pre-wrap;
+}
+
+.set-node__empty {
+  margin: 0;
+  color: var(--md-color-text-muted);
 }
 </style>

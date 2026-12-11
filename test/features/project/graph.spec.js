@@ -68,6 +68,22 @@ describe('graphModel', () => {
     expect(toFlowGraph({ nodes: [], edges: [] }).nodes[0].id).toBe(EMPTY_DESK_ID)
   })
 
+  it('distinguishes root sets from sets produced by a process', () => {
+    const graph = toFlowGraph({
+      nodes: [
+        { data: { id: 'root', type: 'Set' } },
+        { data: { id: 'process', type: 'SetProcess' } },
+        { data: { id: 'output', type: 'Set' } },
+      ],
+      edges: [
+        { data: { id: 'a', source: 'root', target: 'process' } },
+        { data: { id: 'b', source: 'process', target: 'output' } },
+      ],
+    })
+    expect(graph.nodes[0].data.isRoot).toBe(true)
+    expect(graph.nodes[2].data.isRoot).toBe(false)
+  })
+
   it('lays the graph out left to right', () => {
     const nodes = layoutLeftToRight(
       [{ id: 'a' }, { id: 'b' }],
@@ -102,10 +118,19 @@ describe('graphModel', () => {
     ])
     expect(added.nodes[0].data.status).toBe('waiting')
     expect(added.nodes[1].data.status).toBe('running')
+    expect(added.nodes[1].data.isRoot).toBe(false)
     expect(added.edges.map((e) => [e.source, e.target])).toEqual([
       ['#1:0', '#5:0'],
       ['#5:0', '#6:0'],
     ])
+  })
+
+  it('marks a newly added root set as a root', () => {
+    const added = nodesFromAddEvent(
+      { type: 'set', node: { '@rid': '#1:0', '@type': 'Set' } },
+      () => ({ x: 0, y: 0 }),
+    )
+    expect(added.nodes[0].data.isRoot).toBe(true)
   })
 })
 
@@ -115,7 +140,12 @@ describe('nodeKinds', () => {
   const set = { id: 's', type: 'set', data: { '@type': 'Set', type: 'set' } }
   const roi = { id: 'r', type: 'roi-set', data: { '@type': 'Set', type: 'roi-set' } }
   const process = { id: 'p', type: 'process', data: { type: 'process' } }
-  const removedPdf = { '@rid': '#73:6153', '@type': 'File', type: 'original-pdf', _file_removed: true }
+  const removedPdf = {
+    '@rid': '#73:6153',
+    '@type': 'File',
+    type: 'original-pdf',
+    _file_removed: true,
+  }
 
   it('classifies nodes', () => {
     expect(isImageLike(image)).toBe(true)

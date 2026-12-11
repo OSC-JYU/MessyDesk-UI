@@ -58,6 +58,10 @@ export function toFlowGraph(project) {
     source: e.data.source,
     target: e.data.target,
   }))
+  const targets = new Set(edges.map((edge) => edge.target))
+  for (const node of nodes) {
+    if (node.type === 'set') node.data.isRoot = !targets.has(node.id)
+  }
   if (!nodes.length) {
     nodes.push({
       id: EMPTY_DESK_ID,
@@ -139,6 +143,7 @@ export function nodesFromAddEvent(event, randomPosition) {
     type: String(event.node['@type'] || '').toLowerCase(),
     image: event.image,
   }
+  if (event.type === 'set') data.isRoot = !event.input
   if (event.type === 'process') {
     data.status = event.output && event.node['@type'] === 'SetProcess' ? 'waiting' : 'running'
   }
@@ -153,7 +158,7 @@ export function nodesFromAddEvent(event, randomPosition) {
     nodes.push({
       id: out['@rid'],
       type: outType === 'search' ? 'search-set' : 'set',
-      data: { ...out, type: outType, status: 'running' },
+      data: { ...out, type: outType, status: 'running', isRoot: false },
       image: out.image,
       position: randomPosition(),
     })

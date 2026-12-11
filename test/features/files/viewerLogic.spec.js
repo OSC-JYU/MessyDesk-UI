@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
   displayFor,
   isImage,
@@ -20,7 +20,12 @@ import {
   offsetInLineage,
   visibleLineage,
 } from '@/features/files/lineage.js'
-import { rectBetween, normalizeRotation, toImagePixels } from '@/features/files/imageEdit.js'
+import {
+  rectBetween,
+  normalizeRotation,
+  resizeImageToFit,
+  toImagePixels,
+} from '@/features/files/imageEdit.js'
 
 describe('fileTypes', () => {
   it.each([
@@ -161,5 +166,63 @@ describe('imageEdit', () => {
       ),
     ).toMatchObject({ width: 10 })
     expect(toImagePixels(null, { width: 1, height: 1 }, { width: 1, height: 1 })).toBeNull()
+  })
+})
+
+describe('resizeImageToFit', () => {
+  const maxBytes = 2 * 1024 * 1024
+  const largePng = new Blob([new Uint8Array(maxBytes + 1)], { type: 'image/png' })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  function mockImage(event) {
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = () => 'blob:cover'
+        static revokeObjectURL = revokeObjectURL
+      },
+    )
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 3200
+        naturalHeight = 2400
+        set src(_) {
+          queueMicrotask(() => this[event]())
+        }
+      },
+    )
+    return revokeObjectURL
+  }
+
+  it('passes through an image at the upload limit untouched', async () => {
+    const image = largePng.slice(0, maxBytes, largePng.type)
+    await expect(resizeImageToFit(image, maxBytes)).resolves.toBe(image)
+  })
+
+  it('keeps scaling until the encoded image fits, preserving the aspect ratio', async () => {
+    const revokeObjectURL = mockImage('onload')
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage })
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (callback, type) {
+      callback(this.width > 800 ? largePng : new Blob(['resized'], { type }))
+    })
+
+    const output = await resizeImageToFit(largePng, maxBytes)
+    expect(output.size).toBeLessThanOrEqual(maxBytes)
+    expect(output.type).toBe('image/png')
+    expect(drawImage).toHaveBeenLastCalledWith(expect.anything(), 0, 0, 800, 600)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:cover')
+  })
+
+  it('reports an unreadable oversized file rather than sending it', async () => {
+    const revokeObjectURL = mockImage('onerror')
+    await expect(resizeImageToFit(largePng, maxBytes)).rejects.toThrow('Could not read the image')
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:cover')
   })
 })
